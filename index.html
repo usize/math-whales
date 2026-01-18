@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Whale Math Adventure</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Comic Sans MS', cursive;
+            background: linear-gradient(135deg, #87CEEB 0%, #98FB98 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .game-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .game-title {
+            color: #2c3e50;
+            font-size: 2.5em;
+            margin: 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .math-problem {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #2c3e50;
+            border: 3px solid #3498db;
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-between;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .game-area {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            background: linear-gradient(to bottom, #87CEEB 0%, #90EE90 70%, #8FBC8F 100%);
+            border: 3px solid #2c3e50;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .player {
+            position: absolute;
+            font-size: 2em;
+            transition: all 0.1s ease;
+            z-index: 10;
+        }
+
+        .animal {
+            position: absolute;
+            font-size: 1.8em;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            animation: float 2s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .instructions {
+            text-align: center;
+            margin-top: 20px;
+            color: #2c3e50;
+            font-size: 1.1em;
+        }
+
+        .correct-message {
+            position: absolute;
+            background: #27ae60;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            font-size: 1.5em;
+            font-weight: bold;
+            z-index: 20;
+            animation: celebrate 1s ease-out;
+        }
+
+        @keyframes celebrate {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); opacity: 0; }
+        }
+
+        .animal-counts {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .animal-counts h3 {
+            margin: 0 0 10px 0;
+            color: #2c3e50;
+            text-align: center;
+        }
+
+        #counters {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            font-size: 1.1em;
+            font-weight: bold;
+        }
+
+        #counters span {
+            background: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <h1 class="game-title">🐋 Whale Math Adventure 🐋</h1>
+        </div>
+        
+        <div class="math-problem" id="mathProblem">
+            2 + 3 = ?
+        </div>
+        
+        <div class="score-board">
+            <div>Score: <span id="score">0</span></div>
+            <div>Correct: <span id="correct">0</span></div>
+            <div>Round: <span id="round">1</span></div>
+        </div>
+
+        <div class="game-area" id="gameArea">
+            <div class="player" id="player">🚶‍♀️</div>
+        </div>
+
+        <div class="animal-counts">
+            <h3>Animals Found:</h3>
+            <div id="counters">
+                <span>🐋 <span id="whale-count">0</span></span>
+                <span>🐠 <span id="fish-count">0</span></span>
+                <span>🦋 <span id="butterfly-count">0</span></span>
+                <span>🐇 <span id="rabbit-count">0</span></span>
+                <span>🦆 <span id="duck-count">0</span></span>
+                <span>🐢 <span id="turtle-count">0</span></span>
+                <span>🦈 <span id="shark-count">0</span></span>
+                <span>🐙 <span id="octopus-count">0</span></span>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <p>Use arrow keys to move 🚶‍♀️ and walk into the animal with the correct answer!</p>
+            <p>Find the right animal to solve the math problem!</p>
+        </div>
+    </div>
+
+    <script>
+        class WhaleMathGame {
+            constructor() {
+                this.gameArea = document.getElementById('gameArea');
+                this.player = document.getElementById('player');
+                this.scoreElement = document.getElementById('score');
+                this.correctElement = document.getElementById('correct');
+                this.roundElement = document.getElementById('round');
+                this.mathProblemElement = document.getElementById('mathProblem');
+                
+                this.playerPos = { x: 50, y: 200 };
+                this.score = 0;
+                this.correctAnswers = 0;
+                this.round = 1;
+                this.animals = [];
+                
+                // Animal counters
+                this.animalCounts = {
+                    '🐋': 0,
+                    '🐠': 0,
+                    '🦋': 0,
+                    '🐇': 0,
+                    '🦆': 0,
+                    '🐢': 0,
+                    '🦈': 0,
+                    '🐙': 0
+                };
+                
+                this.animalTypes = ['🐋', '🐠', '🦋', '🐇', '🦆', '🐢', '🦈', '🐙'];
+                
+                this.currentProblem = null;
+                this.correctAnimal = null;
+                
+                this.init();
+            }
+
+            init() {
+                this.updatePlayerPosition();
+                this.generateNewProblem();
+                this.setupEventListeners();
+                this.gameLoop();
+            }
+
+            generateNewProblem() {
+                // Generate simple addition problem with sum ≤ 20
+                const a = Math.floor(Math.random() * 10) + 1;
+                const b = Math.floor(Math.random() * 10) + 1;
+                const sum = a + b;
+                
+                this.currentProblem = {
+                    question: `${a} + ${b} = ?`,
+                    answer: sum.toString()
+                };
+                
+                this.mathProblemElement.textContent = this.currentProblem.question;
+                
+                // Spawn animals with one correct answer
+                this.spawnAnimals();
+            }
+
+            spawnAnimals() {
+                // Clear existing animals
+                this.clearAnimals();
+                
+                // Create 6-8 animals with one correct answer
+                const animalCount = 6 + Math.floor(Math.random() * 3);
+                
+                for (let i = 0; i < animalCount; i++) {
+                    setTimeout(() => {
+                        this.createAnimal(i === 0); // First animal is correct
+                    }, i * 200);
+                }
+            }
+
+            createAnimal(isCorrect) {
+                const animal = document.createElement('div');
+                animal.className = 'animal';
+                
+                if (isCorrect) {
+                    animal.textContent = this.currentProblem.answer;
+                    animal.classList.add('correct-answer');
+                    this.correctAnimal = animal;
+                } else {
+                    // Generate wrong answer (different from correct answer)
+                    let wrongAnswer;
+                    do {
+                        wrongAnswer = (Math.floor(Math.random() * 20) + 1).toString();
+                    } while (wrongAnswer === this.currentProblem.answer);
+                    
+                    animal.textContent = wrongAnswer;
+                }
+                
+                // Random position (avoid edges)
+                const x = Math.random() * (this.gameArea.offsetWidth - 50) + 25;
+                const y = Math.random() * (this.gameArea.offsetHeight - 50) + 25;
+                
+                animal.style.left = x + 'px';
+                animal.style.top = y + 'px';
+                
+                this.gameArea.appendChild(animal);
+                this.animals.push({ element: animal, x, y });
+            }
+
+            clearAnimals() {
+                this.animals.forEach(animal => {
+                    if (animal.element.parentNode) {
+                        animal.element.parentNode.removeChild(animal.element);
+                    }
+                });
+                this.animals = [];
+                this.correctAnimal = null;
+            }
+
+            checkCollisions() {
+                this.animals.forEach(animal => {
+                    const distance = Math.sqrt(
+                        Math.pow(this.playerPos.x - animal.x, 2) + 
+                        Math.pow(this.playerPos.y - animal.y, 2)
+                    );
+                    
+                    if (distance < 40) {
+                        this.collectAnimal(animal);
+                    }
+                });
+            }
+
+            collectAnimal(animal) {
+                const animalText = animal.element.textContent;
+                
+                if (animalText === this.currentProblem.answer) {
+                    // Correct answer!
+                    this.showCorrectMessage();
+                    this.correctAnswers++;
+                    this.score += 10;
+                    
+                    // Update animal counter based on the correct answer number
+                    const animalIndex = parseInt(animalText) - 1;
+                    if (animalIndex >= 0 && animalIndex < this.animalTypes.length) {
+                        const animalType = this.animalTypes[animalIndex];
+                        this.animalCounts[animalType]++;
+                    }
+                    
+                    this.updateUI();
+                    
+                    // Start new round after a short delay
+                    setTimeout(() => {
+                        this.round++;
+                        this.generateNewProblem();
+                        this.updateUI();
+                    }, 1500);
+                    
+                } else {
+                    // Wrong answer - just show a message and remove the animal
+                    animal.element.style.opacity = '0.3';
+                    animal.element.style.transform = 'scale(0.8)';
+                    
+                    setTimeout(() => {
+                        if (animal.element.parentNode) {
+                            animal.element.parentNode.removeChild(animal.element);
+                        }
+                        this.animals = this.animals.filter(a => a !== animal);
+                    }, 500);
+                }
+            }
+
+            showCorrectMessage() {
+                const message = document.createElement('div');
+                message.className = 'correct-message';
+                message.textContent = 'CORRECT! 🎉';
+                message.style.left = (this.playerPos.x + 60) + 'px';
+                message.style.top = (this.playerPos.y - 30) + 'px';
+                
+                this.gameArea.appendChild(message);
+                
+                setTimeout(() => {
+                    if (message.parentNode) {
+                        message.parentNode.removeChild(message);
+                    }
+                }, 1000);
+            }
+
+            updatePlayerPosition() {
+                this.player.style.left = this.playerPos.x + 'px';
+                this.player.style.top = this.playerPos.y + 'px';
+            }
+
+            setupEventListeners() {
+                document.addEventListener('keydown', (e) => {
+                    const speed = 15;
+                    
+                    switch(e.key) {
+                        case 'ArrowUp':
+                            e.preventDefault();
+                            this.playerPos.y = Math.max(0, this.playerPos.y - speed);
+                            break;
+                        case 'ArrowDown':
+                            e.preventDefault();
+                            this.playerPos.y = Math.min(this.gameArea.offsetHeight - 40, this.playerPos.y + speed);
+                            break;
+                        case 'ArrowLeft':
+                            e.preventDefault();
+                            this.playerPos.x = Math.max(0, this.playerPos.x - speed);
+                            break;
+                        case 'ArrowRight':
+                            e.preventDefault();
+                            this.playerPos.x = Math.min(this.gameArea.offsetWidth - 40, this.playerPos.x + speed);
+                            break;
+                    }
+                    
+                    this.updatePlayerPosition();
+                });
+            }
+
+            updateUI() {
+                this.scoreElement.textContent = this.score;
+                this.correctElement.textContent = this.correctAnswers;
+                this.roundElement.textContent = this.round;
+                
+                // Update animal counters
+                Object.keys(this.animalCounts).forEach((animal, index) => {
+                    const counter = document.getElementById(`${this.getAnimalName(animal)}-count`);
+                    if (counter) {
+                        counter.textContent = this.animalCounts[animal];
+                    }
+                });
+            }
+
+            getAnimalName(animalEmoji) {
+                const names = {
+                    '🐋': 'whale',
+                    '🐠': 'fish',
+                    '🦋': 'butterfly',
+                    '🐇': 'rabbit',
+                    '🦆': 'duck',
+                    '🐢': 'turtle',
+                    '🦈': 'shark',
+                    '🐙': 'octopus'
+                };
+                return names[animalEmoji] || 'unknown';
+            }
+
+            gameLoop() {
+                // Check for collisions every frame
+                this.checkCollisions();
+                
+                requestAnimationFrame(() => this.gameLoop());
+            }
+        }
+
+        // Start the game when page loads
+        window.addEventListener('load', () => {
+            new WhaleMathGame();
+        });
+    </script>
+</body>
+</html>
