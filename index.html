@@ -77,12 +77,29 @@
             z-index: 10;
         }
 
-        .animal {
+        .animal-container {
             position: absolute;
             font-size: 1.8em;
             cursor: pointer;
             transition: all 0.2s ease;
             animation: float 2s ease-in-out infinite;
+            z-index: 5;
+        }
+
+        .animal-number {
+            position: absolute;
+            top: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #3498db;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.9em;
+            font-weight: bold;
+            min-width: 20px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
         }
 
         @keyframes float {
@@ -143,6 +160,19 @@
             border-radius: 15px;
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         }
+
+        .whale-reward {
+            position: absolute;
+            font-size: 2em;
+            animation: whaleFloat 3s ease-in-out infinite;
+            z-index: 3;
+        }
+
+        @keyframes whaleFloat {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            25% { transform: translateY(-15px) rotate(5deg); }
+            75% { transform: translateY(-15px) rotate(-5deg); }
+        }
     </style>
 </head>
 <body>
@@ -166,22 +196,15 @@
         </div>
 
         <div class="animal-counts">
-            <h3>Animals Found:</h3>
+            <h3>Whales Collected:</h3>
             <div id="counters">
                 <span>🐋 <span id="whale-count">0</span></span>
-                <span>🐠 <span id="fish-count">0</span></span>
-                <span>🦋 <span id="butterfly-count">0</span></span>
-                <span>🐇 <span id="rabbit-count">0</span></span>
-                <span>🦆 <span id="duck-count">0</span></span>
-                <span>🐢 <span id="turtle-count">0</span></span>
-                <span>🦈 <span id="shark-count">0</span></span>
-                <span>🐙 <span id="octopus-count">0</span></span>
             </div>
         </div>
 
         <div class="instructions">
             <p>Use arrow keys to move 🚶‍♀️ and walk into the animal with the correct answer!</p>
-            <p>Find the right animal to solve the math problem!</p>
+            <p>Find the right number to solve the math problem and earn whales! 🐋</p>
         </div>
     </div>
 
@@ -201,17 +224,8 @@
                 this.round = 1;
                 this.animals = [];
                 
-                // Animal counters
-                this.animalCounts = {
-                    '🐋': 0,
-                    '🐠': 0,
-                    '🦋': 0,
-                    '🐇': 0,
-                    '🦆': 0,
-                    '🐢': 0,
-                    '🦈': 0,
-                    '🐙': 0
-                };
+                // Whale counter
+                this.whaleCount = 0;
                 
                 this.animalTypes = ['🐋', '🐠', '🦋', '🐇', '🦆', '🐢', '🦈', '🐙'];
                 
@@ -260,13 +274,21 @@
             }
 
             createAnimal(isCorrect) {
+                const container = document.createElement('div');
+                container.className = 'animal-container';
+                
+                // Create animal emoji
                 const animal = document.createElement('div');
-                animal.className = 'animal';
+                animal.textContent = this.animalTypes[Math.floor(Math.random() * this.animalTypes.length)];
+                
+                // Create number display
+                const number = document.createElement('div');
+                number.className = 'animal-number';
                 
                 if (isCorrect) {
-                    animal.textContent = this.currentProblem.answer;
-                    animal.classList.add('correct-answer');
-                    this.correctAnimal = animal;
+                    number.textContent = this.currentProblem.answer;
+                    container.classList.add('correct-answer');
+                    this.correctAnimal = container;
                 } else {
                     // Generate wrong answer (different from correct answer)
                     let wrongAnswer;
@@ -274,18 +296,21 @@
                         wrongAnswer = (Math.floor(Math.random() * 20) + 1).toString();
                     } while (wrongAnswer === this.currentProblem.answer);
                     
-                    animal.textContent = wrongAnswer;
+                    number.textContent = wrongAnswer;
                 }
                 
                 // Random position (avoid edges)
                 const x = Math.random() * (this.gameArea.offsetWidth - 50) + 25;
                 const y = Math.random() * (this.gameArea.offsetHeight - 50) + 25;
                 
-                animal.style.left = x + 'px';
-                animal.style.top = y + 'px';
+                container.style.left = x + 'px';
+                container.style.top = y + 'px';
                 
-                this.gameArea.appendChild(animal);
-                this.animals.push({ element: animal, x, y });
+                container.appendChild(animal);
+                container.appendChild(number);
+                
+                this.gameArea.appendChild(container);
+                this.animals.push({ element: container, x, y });
             }
 
             clearAnimals() {
@@ -312,22 +337,17 @@
             }
 
             collectAnimal(animal) {
-                const animalText = animal.element.textContent;
+                const numberText = animal.element.querySelector('.animal-number').textContent;
                 
-                if (animalText === this.currentProblem.answer) {
+                if (numberText === this.currentProblem.answer) {
                     // Correct answer!
                     this.showCorrectMessage();
                     this.correctAnswers++;
                     this.score += 10;
-                    
-                    // Update animal counter based on the correct answer number
-                    const animalIndex = parseInt(animalText) - 1;
-                    if (animalIndex >= 0 && animalIndex < this.animalTypes.length) {
-                        const animalType = this.animalTypes[animalIndex];
-                        this.animalCounts[animalType]++;
-                    }
+                    this.whaleCount++;
                     
                     this.updateUI();
+                    this.createWhaleReward(animal.x, animal.y);
                     
                     // Start new round after a short delay
                     setTimeout(() => {
@@ -348,6 +368,23 @@
                         this.animals = this.animals.filter(a => a !== animal);
                     }, 500);
                 }
+            }
+
+            createWhaleReward(x, y) {
+                const whale = document.createElement('div');
+                whale.className = 'whale-reward';
+                whale.textContent = '🐋';
+                whale.style.left = (x + 20) + 'px';
+                whale.style.top = (y - 20) + 'px';
+                
+                this.gameArea.appendChild(whale);
+                
+                // Remove whale after animation
+                setTimeout(() => {
+                    if (whale.parentNode) {
+                        whale.parentNode.removeChild(whale);
+                    }
+                }, 3000);
             }
 
             showCorrectMessage() {
@@ -403,27 +440,11 @@
                 this.correctElement.textContent = this.correctAnswers;
                 this.roundElement.textContent = this.round;
                 
-                // Update animal counters
-                Object.keys(this.animalCounts).forEach((animal, index) => {
-                    const counter = document.getElementById(`${this.getAnimalName(animal)}-count`);
-                    if (counter) {
-                        counter.textContent = this.animalCounts[animal];
-                    }
-                });
-            }
-
-            getAnimalName(animalEmoji) {
-                const names = {
-                    '🐋': 'whale',
-                    '🐠': 'fish',
-                    '🦋': 'butterfly',
-                    '🐇': 'rabbit',
-                    '🦆': 'duck',
-                    '🐢': 'turtle',
-                    '🦈': 'shark',
-                    '🐙': 'octopus'
-                };
-                return names[animalEmoji] || 'unknown';
+                // Update whale counter
+                const whaleCounter = document.getElementById('whale-count');
+                if (whaleCounter) {
+                    whaleCounter.textContent = this.whaleCount;
+                }
             }
 
             gameLoop() {
