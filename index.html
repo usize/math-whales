@@ -264,12 +264,12 @@
                 this.clearAnimals();
                 
                 // Create 6-8 animals with one correct answer
-                const animalCount = 6 + Math.floor(Math.random() * 3);
+                const animalCount = Math.max(6 + Math.floor(Math.random() * 3), 8);
                 
                 for (let i = 0; i < animalCount; i++) {
                     setTimeout(() => {
                         this.createAnimal(i === 0); // First animal is correct
-                    }, i * 200);
+                    }, i * 100);
                 }
             }
 
@@ -343,18 +343,14 @@
                     // Correct answer!
                     this.showCorrectMessage();
                     this.correctAnswers++;
-                    this.score += 10;
+                    this.score += 1;
                     this.whaleCount++;
                     
                     this.updateUI();
                     this.createWhaleReward(animal.x, animal.y);
-                    
-                    // Start new round after a short delay
-                    setTimeout(() => {
-                        this.round++;
-                        this.generateNewProblem();
-                        this.updateUI();
-                    }, 1500);
+                    this.round += 1;
+                    this.generateNewProblem();
+                    this.updateUI();
                     
                 } else {
                     // Wrong answer - just show a message and remove the animal
